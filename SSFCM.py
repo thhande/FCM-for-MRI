@@ -14,7 +14,7 @@ class SSFCM(FCM):
         #xét từng phần tử có nhãn thì gán tương ứng điểm dữ liệu cho tâm cụm = 1
         for index, val in enumerate(labels):
             if val!=-1:
-                self.u_bar[index][val]=0.6
+                self.u_bar[index][val]=1
         return self.u_bar
 
     def update_membership_matrix(self, data: np.ndarray) -> np.ndarray: 
