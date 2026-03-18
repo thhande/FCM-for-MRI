@@ -1,3 +1,11 @@
+
+
+
+
+
+
+
+
 import h5py
 import numpy as np
 import matplotlib.pyplot as plt
@@ -11,6 +19,20 @@ from validity import *
 from utility import *
 from my_util import *
 from init_semi_data import *
+
+# ==============================
+# THAM SỐ
+# ==============================
+
+ROUND_FLOAT = 4
+SPLIT = '\t'
+SEMI_DATA_RATIO = 0.3
+file_path = '877.mat'
+cluster_num = 6
+MAX_ITER =1000
+
+def wdvl(val: float, n: int = ROUND_FLOAT) -> str:
+    return str(round_float(val, n=n))
 
 from utility import round_float
 from validity import (
@@ -33,47 +55,158 @@ from scipy.ndimage import (
 )
 
 
+# def init_semi_data_fixed(labels, ratio):
+#     # Chuyển đổi nhãn từ giá trị gốc -> int (0: Background, 1: Tumor)
+#     convert_label = np.unique(labels)
+#     label_to_index = {label: index for index, label in enumerate(convert_label)}
+#     mapped_labels = np.array([label_to_index[label] for label in labels])
+    
+#     # Xác định index của Tumor (thường Background chiếm đa số và map vào 0, Tumor map vào 1)
+#     tumor_index = 1 if len(convert_label) > 1 else 0
+        
+#     # 1. Khởi tạo mảng bán giám sát, mặc định cho TẤT CẢ là -1 (Unlabeled)
+#     semi_labels = np.full_like(mapped_labels, -1)
+    
+#     # 2. Lấy vị trí các pixel thực sự là Khối u (Tumor)
+#     tumor_positions = np.where(mapped_labels == tumor_index)[0]
+    
+#     # 3. Tính số lượng pixel Tumor được GIỮ LẠI nhãn để làm mốc giám sát
+#     n_semi_tumor = int(len(tumor_positions) * ratio)
+    
+#     if n_semi_tumor > 0:
+#         np.random.seed(42) # Giữ nguyên seed 42 của bạn để dễ đối chiếu
+#         # Chọn ngẫu nhiên n_semi_tumor điểm để gán nhãn Tumor (1)
+#         labeled_tumor_idx = np.random.choice(tumor_positions, size=n_semi_tumor, replace=False)
+#         semi_labels[labeled_tumor_idx] = tumor_index
+        
+#     return semi_labels
+
+# def init_semi_data_fixed(labels, ratio):
+
+#     # 1. Flatten labels về 1D
+#     labels = labels.flatten()
+
+#     # 2. Map label về dạng 0 (background) và 1 (tumor)
+#     convert_label = np.unique(labels)
+#     label_to_index = {label: index for index, label in enumerate(convert_label)}
+#     mapped_labels = np.array([label_to_index[label] for label in labels])
+
+#     tumor_index = 1 if len(convert_label) > 1 else 0
+#     background_index = 0
+
+#     # 3. Khởi tạo toàn bộ là unlabeled
+#     semi_labels = np.full_like(mapped_labels, -1)
+
+#     # 4. Lấy vị trí tumor và background
+#     tumor_positions = np.where(mapped_labels == tumor_index)[0]
+#     background_positions = np.where(mapped_labels == background_index)[0]
+
+#     # 5. Tính số pixel giữ lại label
+#     n_semi_tumor = int(len(tumor_positions) * ratio)
+#     n_semi_bg = int(len(background_positions) * ratio)
+
+#     np.random.seed(42)
+
+#     # 6. Lấy sample tumor
+#     if n_semi_tumor > 0:
+#         labeled_tumor_idx = np.random.choice(
+#             tumor_positions, size=n_semi_tumor, replace=False
+#         )
+#         semi_labels[labeled_tumor_idx] = tumor_index
+
+#     # 7. Lấy sample background
+#     if n_semi_bg > 0:
+#         labeled_bg_idx = np.random.choice(
+#             background_positions, size=n_semi_bg, replace=False
+#         )
+#         semi_labels[labeled_bg_idx] = background_index
+
+#     return semi_labels
+
+# def init_semi_data_fixed(labels, ratio):
+
+#     # 1. Flatten labels về 1D
+#     labels = labels.flatten()
+#     N = len(labels)
+
+#     # 2. Map label về dạng 0,1
+#     convert_label = np.unique(labels)
+#     label_to_index = {label: index for index, label in enumerate(convert_label)}
+#     mapped_labels = np.vectorize(label_to_index.get)(labels)
+
+#     # 3. Khởi tạo tất cả là unlabeled
+#     semi_labels = np.full(N, -1)
+
+#     # 4. Số lượng labeled cần lấy
+#     num_labeled = int(N * ratio)
+
+#     np.random.seed(42)
+
+#     # 5. Chọn random num_labeled pixel
+#     labeled_idx = np.random.choice(N, size=num_labeled, replace=False)
+
+#     semi_labels[labeled_idx] = mapped_labels[labeled_idx]
+
+#     # 6. Đảm bảo mỗi class có ít nhất 1 labeled pixel
+#     classes = np.unique(mapped_labels)
+
+#     for c in classes:
+#         if not np.any(semi_labels == c):
+#             class_positions = np.where(mapped_labels == c)[0]
+#             random_pos = np.random.choice(class_positions)
+#             semi_labels[random_pos] = c
+
+#     return semi_labels
+
 def init_semi_data_fixed(labels, ratio):
-    # Chuyển đổi nhãn từ giá trị gốc -> int (0: Background, 1: Tumor)
-    convert_label = np.unique(labels)
-    label_to_index = {label: index for index, label in enumerate(convert_label)}
-    mapped_labels = np.array([label_to_index[label] for label in labels])
-    
-    # Xác định index của Tumor (thường Background chiếm đa số và map vào 0, Tumor map vào 1)
-    tumor_index = 1 if len(convert_label) > 1 else 0
-        
-    # 1. Khởi tạo mảng bán giám sát, mặc định cho TẤT CẢ là -1 (Unlabeled)
-    semi_labels = np.full_like(mapped_labels, -1)
-    
-    # 2. Lấy vị trí các pixel thực sự là Khối u (Tumor)
-    tumor_positions = np.where(mapped_labels == tumor_index)[0]
-    
-    # 3. Tính số lượng pixel Tumor được GIỮ LẠI nhãn để làm mốc giám sát
-    n_semi_tumor = int(len(tumor_positions) * ratio)
-    
-    if n_semi_tumor > 0:
-        np.random.seed(42) # Giữ nguyên seed 42 của bạn để dễ đối chiếu
-        # Chọn ngẫu nhiên n_semi_tumor điểm để gán nhãn Tumor (1)
-        labeled_tumor_idx = np.random.choice(tumor_positions, size=n_semi_tumor, replace=False)
-        semi_labels[labeled_tumor_idx] = tumor_index
-        
+    """
+    Tạo dữ liệu bán giám sát:
+    - Lấy ratio% dữ liệu của TOÀN ẢNH
+    - Đảm bảo mỗi nhãn có ít nhất 1 pixel labeled
+    """
+
+    labels = labels.flatten()
+
+    # map label về dạng 0..k
+    unique_labels = np.unique(labels)
+    label_to_index = {l: i for i, l in enumerate(unique_labels)}
+    mapped_labels = np.array([label_to_index[l] for l in labels])
+
+    total_pixels = len(mapped_labels)
+    n_labeled = int(total_pixels * ratio)
+
+    # khởi tạo tất cả là unlabeled
+    semi_labels = np.full(total_pixels, -1)
+
+    np.random.seed(42)
+
+    labeled_indices = []
+
+    # đảm bảo mỗi nhãn có ít nhất 1 điểm
+    for label in np.unique(mapped_labels):
+        pos = np.where(mapped_labels == label)[0]
+        chosen = np.random.choice(pos, 1)
+        labeled_indices.extend(chosen)
+
+    # số điểm còn cần lấy thêm
+    remaining = n_labeled - len(labeled_indices)
+
+    if remaining > 0:
+        all_indices = np.arange(total_pixels)
+
+        # bỏ các điểm đã chọn
+        remaining_pool = np.setdiff1d(all_indices, labeled_indices)
+
+        extra = np.random.choice(remaining_pool, remaining, replace=False)
+
+        labeled_indices.extend(extra)
+
+    labeled_indices = np.array(labeled_indices)
+
+    # gán nhãn
+    semi_labels[labeled_indices] = mapped_labels[labeled_indices]
+
     return semi_labels
-
-# ==============================
-# THAM SỐ
-# ==============================
-
-ROUND_FLOAT = 4
-SPLIT = '\t'
-SEMI_DATA_RATIO = 0.3
-file_path = '877.mat'
-cluster_num = 6
-MAX_ITER =1000
-
-
-def wdvl(val: float, n: int = ROUND_FLOAT) -> str:
-    return str(round_float(val, n=n))
-
 
 # =======================================
 # 1. ĐỌC DỮ LIỆU
@@ -85,7 +218,9 @@ print("Đang đọc dữ liệu ...")
 with h5py.File(file_path, 'r') as f:
     cjdata = f['cjdata']
     img_raw = np.array(cjdata['image']).astype(np.float32)
-    true_mask = np.array(cjdata['tumorMask']).flatten().astype(int)
+    true_mask = np.array(cjdata['tumorMask']).flatten().astype(int) # 2 cum
+    # print(np.unique(true_mask))
+    # exit()
 
 H, W = img_raw.shape
 
@@ -253,6 +388,8 @@ sscfcm_steps = sscfcm.fit(sub_datasets=list_datas,sub_labels=sub_labels)
 ss_phase2_time = time.time()-n_start_time 
 
 
+print(f'u_bar size:{ssfcm_model.u_bar.shape}')
+
 
 pred_subset = np.argmax(fu, axis=1)#this part is for coloring the image, i skip it by now
 # =======================================
@@ -275,7 +412,13 @@ pred_subset = new_labels
 full_labels = np.zeros(flat_img.shape, dtype=int)# khởi tạo khung hình trống
 full_labels[valid_mask] = pred_subset#đưa về đúng vị trí
 
+
 label_image_2d = full_labels.reshape(H, W)
+
+# ---- smoothing to remove salt-pepper noise ----
+from scipy.ndimage import median_filter, binary_closing
+label_image_2d = median_filter(label_image_2d, size=5)
+
 
 
 
@@ -309,13 +452,17 @@ y_pred_binary = (label_image_2d == target_label).astype(int)
 # 10. TÔ MÀU CỐ ĐỊNH
 # =======================================
 
+# color_map = {
+#     1: [40, 80, 180],     # Deep blue (CSF)
+#     2: [180, 180, 180],   # Light gray (GM)
+#     3: [220, 220, 220],   # Near white (WM)
+#     4: [150, 200, 150],   # Soft green (tissue)
+#     5: [200, 200, 120],   # Pale yellow
+#     6: [220, 30, 30],     # Strong red (Tumor)
+# }
 color_map = {
-    1: [40, 80, 180],     # Deep blue (CSF)
-    2: [180, 180, 180],   # Light gray (GM)
-    3: [220, 220, 220],   # Near white (WM)
-    4: [150, 200, 150],   # Soft green (tissue)
-    5: [200, 200, 120],   # Pale yellow
-    6: [220, 30, 30],     # Strong red (Tumor)
+    0: [180, 180, 180],       # đen → nền
+    1: [220, 30, 30],     # đỏ → tumor
 }
 
 seg_image = np.zeros((H, W, 3), dtype=np.uint8)
@@ -347,6 +494,53 @@ def build_row(alg_name, X, U, V, true_labels, process_time, steps=0):
             f"{accuracy_score(true_labels, aligned_labels):>10.3f}"
         )
 
+def build_row(alg_name, X, U, V, true_labels, process_time, steps=0):
+        # Lấy nhãn phân cụm thô (từ 0 đến 5)
+        labels = extract_labels(U)
+        
+        # ==========================================
+        # 1. GOM 6 CỤM THÀNH 2 CỤM ĐỂ TÍNH F1 VÀ ACC
+        # ==========================================
+        best_f1 = 0
+        tumor_cluster_idx = 0
+        
+        # Quét qua 6 cụm để tìm cụm đại diện cho Khối u (Tumor) tốt nhất
+        for c in range(U.shape[1]):
+            # Tạo mask nhị phân thử nghiệm cho cụm c
+            temp_pred = (labels == c).astype(int)
+            # Tính F1 (nhị phân) để xem cụm này khớp với khối u thực tế đến đâu
+            # Giả định nhãn 1 trong true_labels là khối u
+            temp_f1 = f1_score(true_labels, temp_pred, zero_division=0)
+            
+            if temp_f1 > best_f1:
+                best_f1 = temp_f1
+                tumor_cluster_idx = c
+                
+        # Gom cụm: Cụm được chọn làm Khối u -> 1, tất cả các cụm não/nền còn lại -> 0
+        binary_pred_labels = (labels == tumor_cluster_idx).astype(int)
+
+        # ==========================================
+        # 2. XUẤT CHỈ SỐ
+        # ==========================================
+        # Lưu ý: Các chỉ số DB, PC, PE, XB, CE, SI, FHV vẫn truyền 'labels', 'U', 'V' gốc (6 cụm)
+        # Các chỉ số F1, AC truyền 'binary_pred_labels' (2 cụm)
+        
+        return (
+            f"{alg_name:<10}"
+            f"{process_time:>10.3f}"
+            f"{steps:>10}"
+            f"{0:>10}" # dunn(X, labels):>10.3f
+            f"{davies_bouldin(X, labels):>10.3f}"
+            f"{partition_coefficient(U):>10.3f}"
+            f"{partition_entropy(U):>10.3f}"
+            f"{Xie_Benie(X, V, U):>10.3f}"
+            f"{classification_entropy(U):>10.3f}"
+            f"{silhouette(X,labels):>10.3f}"
+            f"{hypervolume(U):>10.3f}"
+            f"{f1_score(true_labels, binary_pred_labels, average='weighted'):>10.3f}"
+            f"{accuracy_score(true_labels, binary_pred_labels):>10.3f}"
+        )
+
 #print titles
 print(
     f"{'Alg':<10}"
@@ -366,7 +560,6 @@ print(
 )
         
 for i in range(len(list_datas)):
-        # break
         X_site = list_datas[i]
         y_site = list_labels[i]
         # ===== FCM =====
@@ -428,8 +621,15 @@ def get_synced_rgb_image(U_matrix, V_matrix, valid_mask, flat_shape, H, W, true_
     # 3. Lắp lại vào ảnh 2D
     full_labels = np.zeros(flat_shape, dtype=int)
     full_labels[valid_mask] = aligned_labels
+    
     label_image_2d = full_labels.reshape(H, W)
 
+# ---- smoothing to remove salt-pepper noise ----
+    from scipy.ndimage import median_filter, binary_closing
+    label_image_2d = median_filter(label_image_2d, size=5)
+
+
+    # from scipy.ndimage import median_filter
     # from scipy.ndimage import median_filter
     # label_image_2d = median_filter(label_image_2d, size=5) # size=5 hoặc 3 tùy độ mịn bạn muốn
     
@@ -459,13 +659,20 @@ def get_synced_rgb_image(U_matrix, V_matrix, valid_mask, flat_shape, H, W, true_
         5: [200, 200, 120],   # Pale yellow
         6: [220, 30, 30],     # Strong red (Tumor)
     }
-
+#     color_map = {
+#     0: [180, 180, 180],       # đen → nền
+#     1: [220, 30, 30],     # đỏ → tumor
+# }
     
     seg_image = np.zeros((H, W, 3), dtype=np.uint8)
     for lbl, color in color_map.items():
         seg_image[label_image_2d == lbl] = color
         
     return seg_image
+
+
+
+
 
 # --- GOM DỮ LIỆU U VÀ TÍNH LẠI TÂM V CHO TỪNG THUẬT TOÁN ---
 U_FCM = fu 
@@ -502,3 +709,74 @@ for ax, (alg_name, (U_mat, V_mat)) in zip(axes, algorithms.items()):
 
 plt.tight_layout()
 plt.show()
+
+
+# =======================================
+# 12. VISUALIZE VÀ KIỂM TRA GROUND TRUTH & SEMI-SUPERVISED LABLES
+# =======================================
+
+def visualize_ground_truth_and_semi(true_mask, H, W, ratio):
+    print("-" * 100)
+    print("Đang tạo ảnh visualize kiểm tra nhãn và màu...")
+    
+    # 1. Đưa true_mask về lại dạng 2D
+    true_mask_2d = true_mask.reshape(H, W)
+    
+    # 2. Sinh nhãn bán giám sát trên toàn bộ ảnh (để test)
+    # init_semi_data_fixed sẽ trả về mảng 1D có kích thước bằng true_mask
+    semi_labels_full = init_semi_data_fixed(true_mask, ratio)
+    print("Unique:", np.unique(semi_labels_full))
+    print("Count:", np.unique(semi_labels_full, return_counts=True))
+    print("Total pixels:", len(semi_labels_full))
+    print("Labeled pixels:", np.sum(semi_labels_full != -1))
+
+    semi_labels_2d = semi_labels_full.reshape(H, W)
+    
+    # 3. Chuẩn bị bảng màu kiểm tra
+    # Lấy đúng mã màu Đỏ của Tumor (nhãn số 6) từ color_map của bạn
+    tumor_color = [220, 30, 30] 
+    
+    # Khởi tạo ảnh RGB nền đen
+    gt_rgb = np.zeros((H, W, 3), dtype=np.uint8)
+    semi_rgb = np.zeros((H, W, 3), dtype=np.uint8)
+    
+    # Xác định giá trị thực của Tumor trong file .mat (thường là 1)
+    tumor_index = 1 if len(np.unique(true_mask)) > 1 else 0
+
+    # --- TÔ MÀU GROUND TRUTH ---
+    # Chỉ tô màu khối u thành màu đỏ, còn lại để đen
+    gt_rgb[true_mask_2d == tumor_index] = tumor_color
+
+    # --- TÔ MÀU SEMI-SUPERVISED ---
+    # -1: Unlabeled -> Tô màu xám đậm [50, 50, 50] để thấy rõ phần chưa gán nhãn
+    # 0: Background đã gán nhãn -> Đen [0, 0, 0]
+    # tumor_index: Tumor đã gán nhãn -> Đỏ giống Ground Truth
+    # semi_rgb[semi_labels_2d == -1] = [50, 50, 50]
+    # semi_rgb[semi_labels_2d == 1] = [0, 0, 0]
+    # semi_rgb[semi_labels_2d == tumor_index] = tumor_color
+
+    # unlabeled
+    semi_rgb[semi_labels_2d == -1] = [50, 50, 50]
+
+    # background
+    semi_rgb[semi_labels_2d == 0] = [0, 0, 0]
+
+    # tumor
+    semi_rgb[semi_labels_2d == tumor_index] = tumor_color
+    
+    # 4. Vẽ biểu đồ
+    fig, axes = plt.subplots(1, 2, figsize=(12, 6))
+    
+    axes[0].imshow(gt_rgb)
+    axes[0].set_title('Full Label (Ground Truth)\nTumor: Red [220, 30, 30]', fontsize=14, fontweight='bold')
+    axes[0].axis('off')
+    
+    axes[1].imshow(semi_rgb)
+    axes[1].set_title(f'Semi Labels (Ratio={ratio})\nRed=Tumor, Gray=Unlabeled', fontsize=14, fontweight='bold')
+    axes[1].axis('off')
+    
+    plt.tight_layout()
+    plt.show()
+
+# Gọi hàm kiểm tra
+visualize_ground_truth_and_semi(true_mask, H, W, SEMI_DATA_RATIO)
