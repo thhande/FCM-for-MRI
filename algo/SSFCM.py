@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from MYFCM import *
+from .MYFCM import *
 
 class SSFCM(FCM):
 

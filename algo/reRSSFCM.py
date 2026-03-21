@@ -1,6 +1,6 @@
 import time
 import numpy as np
-from MYFCM import *
+from .MYFCM import *
 
 class SSSiRFCM(FCM): # m should(i mean must) be equal to 2
 
