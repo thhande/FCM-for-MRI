@@ -27,7 +27,7 @@ from init_semi_data import *
 ROUND_FLOAT = 4
 SPLIT = '\t'
 SEMI_DATA_RATIO = 0.3
-file_path = '877.mat'
+file_path = '1159.mat'
 cluster_num = 6
 MAX_ITER =1000
 
@@ -55,108 +55,6 @@ from scipy.ndimage import (
 )
 
 
-# def init_semi_data_fixed(labels, ratio):
-#     # Chuyển đổi nhãn từ giá trị gốc -> int (0: Background, 1: Tumor)
-#     convert_label = np.unique(labels)
-#     label_to_index = {label: index for index, label in enumerate(convert_label)}
-#     mapped_labels = np.array([label_to_index[label] for label in labels])
-    
-#     # Xác định index của Tumor (thường Background chiếm đa số và map vào 0, Tumor map vào 1)
-#     tumor_index = 1 if len(convert_label) > 1 else 0
-        
-#     # 1. Khởi tạo mảng bán giám sát, mặc định cho TẤT CẢ là -1 (Unlabeled)
-#     semi_labels = np.full_like(mapped_labels, -1)
-    
-#     # 2. Lấy vị trí các pixel thực sự là Khối u (Tumor)
-#     tumor_positions = np.where(mapped_labels == tumor_index)[0]
-    
-#     # 3. Tính số lượng pixel Tumor được GIỮ LẠI nhãn để làm mốc giám sát
-#     n_semi_tumor = int(len(tumor_positions) * ratio)
-    
-#     if n_semi_tumor > 0:
-#         np.random.seed(42) # Giữ nguyên seed 42 của bạn để dễ đối chiếu
-#         # Chọn ngẫu nhiên n_semi_tumor điểm để gán nhãn Tumor (1)
-#         labeled_tumor_idx = np.random.choice(tumor_positions, size=n_semi_tumor, replace=False)
-#         semi_labels[labeled_tumor_idx] = tumor_index
-        
-#     return semi_labels
-
-# def init_semi_data_fixed(labels, ratio):
-
-#     # 1. Flatten labels về 1D
-#     labels = labels.flatten()
-
-#     # 2. Map label về dạng 0 (background) và 1 (tumor)
-#     convert_label = np.unique(labels)
-#     label_to_index = {label: index for index, label in enumerate(convert_label)}
-#     mapped_labels = np.array([label_to_index[label] for label in labels])
-
-#     tumor_index = 1 if len(convert_label) > 1 else 0
-#     background_index = 0
-
-#     # 3. Khởi tạo toàn bộ là unlabeled
-#     semi_labels = np.full_like(mapped_labels, -1)
-
-#     # 4. Lấy vị trí tumor và background
-#     tumor_positions = np.where(mapped_labels == tumor_index)[0]
-#     background_positions = np.where(mapped_labels == background_index)[0]
-
-#     # 5. Tính số pixel giữ lại label
-#     n_semi_tumor = int(len(tumor_positions) * ratio)
-#     n_semi_bg = int(len(background_positions) * ratio)
-
-#     np.random.seed(42)
-
-#     # 6. Lấy sample tumor
-#     if n_semi_tumor > 0:
-#         labeled_tumor_idx = np.random.choice(
-#             tumor_positions, size=n_semi_tumor, replace=False
-#         )
-#         semi_labels[labeled_tumor_idx] = tumor_index
-
-#     # 7. Lấy sample background
-#     if n_semi_bg > 0:
-#         labeled_bg_idx = np.random.choice(
-#             background_positions, size=n_semi_bg, replace=False
-#         )
-#         semi_labels[labeled_bg_idx] = background_index
-
-#     return semi_labels
-
-# def init_semi_data_fixed(labels, ratio):
-
-#     # 1. Flatten labels về 1D
-#     labels = labels.flatten()
-#     N = len(labels)
-
-#     # 2. Map label về dạng 0,1
-#     convert_label = np.unique(labels)
-#     label_to_index = {label: index for index, label in enumerate(convert_label)}
-#     mapped_labels = np.vectorize(label_to_index.get)(labels)
-
-#     # 3. Khởi tạo tất cả là unlabeled
-#     semi_labels = np.full(N, -1)
-
-#     # 4. Số lượng labeled cần lấy
-#     num_labeled = int(N * ratio)
-
-#     np.random.seed(42)
-
-#     # 5. Chọn random num_labeled pixel
-#     labeled_idx = np.random.choice(N, size=num_labeled, replace=False)
-
-#     semi_labels[labeled_idx] = mapped_labels[labeled_idx]
-
-#     # 6. Đảm bảo mỗi class có ít nhất 1 labeled pixel
-#     classes = np.unique(mapped_labels)
-
-#     for c in classes:
-#         if not np.any(semi_labels == c):
-#             class_positions = np.where(mapped_labels == c)[0]
-#             random_pos = np.random.choice(class_positions)
-#             semi_labels[random_pos] = c
-
-#     return semi_labels
 
 def init_semi_data_fixed(labels, ratio):
     """
@@ -503,7 +401,6 @@ def build_row(alg_name, X, U, V, true_labels, process_time, steps=0):
         # ==========================================
         best_f1 = 0
         tumor_cluster_idx = 0
-        
         # Quét qua 6 cụm để tìm cụm đại diện cho Khối u (Tumor) tốt nhất
         for c in range(U.shape[1]):
             # Tạo mask nhị phân thử nghiệm cho cụm c
@@ -529,7 +426,7 @@ def build_row(alg_name, X, U, V, true_labels, process_time, steps=0):
             f"{alg_name:<10}"
             f"{process_time:>10.3f}"
             f"{steps:>10}"
-            f"{0:>10}" # dunn(X, labels):>10.3f
+            f"{dunn(X, labels):>10.3f}" # dunn(X, labels):>10.3f
             f"{davies_bouldin(X, labels):>10.3f}"
             f"{partition_coefficient(U):>10.3f}"
             f"{partition_entropy(U):>10.3f}"
@@ -659,17 +556,12 @@ def get_synced_rgb_image(U_matrix, V_matrix, valid_mask, flat_shape, H, W, true_
         5: [200, 200, 120],   # Pale yellow
         6: [220, 30, 30],     # Strong red (Tumor)
     }
-#     color_map = {
-#     0: [180, 180, 180],       # đen → nền
-#     1: [220, 30, 30],     # đỏ → tumor
-# }
     
     seg_image = np.zeros((H, W, 3), dtype=np.uint8)
     for lbl, color in color_map.items():
         seg_image[label_image_2d == lbl] = color
         
     return seg_image
-
 
 
 
