@@ -1,6 +1,6 @@
 import numpy as np
 import time
-from MYFCM import FCM, division_by_zero  # Import class FCM mới
+from .MYFCM import FCM, division_by_zero  # Import class FCM mới
 from scipy.spatial.distance import cdist
 from scipy.optimize import linear_sum_assignment
 

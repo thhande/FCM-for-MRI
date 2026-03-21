@@ -1,8 +1,8 @@
 import time
 import numpy as np
 from scipy.spatial.distance import cdist
-from MYFCM import FCM, division_by_zero
-from SSFCM import SSFCM
+from .MYFCM import FCM, division_by_zero
+from .SSFCM import SSFCM
 
 class SSCFCM:
     def __init__(self, n_clusters: int, m: float = 2.0, epsilon: float = 1e-5, max_iter: int = 1000):

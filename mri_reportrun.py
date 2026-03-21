@@ -10,14 +10,14 @@ import h5py
 import numpy as np
 import matplotlib.pyplot as plt
 import time
-from MYFCM import *#my own fcm module
-from SSFCM import *
-from CFCM import *
-from SSCFCM import *
+from algo.MYFCM import *#my own fcm module
+from algo.SSFCM import *
+from algo.CFCM import *
+from algo.SSCFCM import *
 from sklearn.metrics import confusion_matrix
 from validity import *
 from utility import *
-from my_util import *
+from algo.my_util import *
 from init_semi_data import *
 
 # ==============================
@@ -27,7 +27,7 @@ from init_semi_data import *
 ROUND_FLOAT = 4
 SPLIT = '\t'
 SEMI_DATA_RATIO = 0.3
-file_path = '1159.mat'
+file_path = 'data/1159.mat'
 cluster_num = 6
 MAX_ITER =1000
 
@@ -286,9 +286,6 @@ sscfcm_steps = sscfcm.fit(sub_datasets=list_datas,sub_labels=sub_labels)
 ss_phase2_time = time.time()-n_start_time 
 
 
-print(f'u_bar size:{ssfcm_model.u_bar.shape}')
-
-
 pred_subset = np.argmax(fu, axis=1)#this part is for coloring the image, i skip it by now
 # =======================================
 # 7. CHUẨN HÓA THỨ TỰ CỤM (GIẢI QUYẾT HOÁN VỊ)
@@ -455,6 +452,7 @@ print(
     f'{'AC+':>10}'
 
 )
+
         
 for i in range(len(list_datas)):
         X_site = list_datas[i]
